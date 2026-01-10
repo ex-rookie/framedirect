@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>FrameDirect - Samsung Frame TV Control</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FrameDirect">
+    <meta name="theme-color" content="#1a1a1a">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: white;
+            min-height: 100vh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+        
+        .header {
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .status {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .status.connected { color: #4CAF50; }
+        .status.disconnected { color: #f44336; }
+        .status.mock { color: #ff9800; }
+        
+        .container {
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .upload-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .path-display {
+            font-family: monospace;
+            color: #888;
+            margin-bottom: 15px;
+            font-size: 14px;
+            word-break: break-all;
+            text-align: center;
+        }
+        
+        .upload-controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.1);
+            padding: 12px 16px;
+            border-radius: 12px;
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .checkbox-container input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #007AFF;
+        }
+        
+        .btn {
+            background: #007AFF;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .btn:hover {
+            background: #0056b3;
+            transform: translateY(-1px);
+        }
+        
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn.secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .btn.secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .photos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        
+        .photo-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .photo-card.image-only {
+            height: 120px;  /* Images: just thumbnail */
+        }
+        
+        .photo-card.with-name {
+            height: 160px;  /* Directories: thumbnail + name */
+        }
+        
+        .photo-card:hover {
+            border-color: #007AFF;
+            transform: translateY(-2px);
+        }
+        
+        .photo-card.selected {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+        
+        .photo-thumbnail {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            background: #333;
+        }
+        
+        .folder-icon {
+            width: 100%;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            background: #2d2d2d;
+            color: #007AFF;
+        }
+        
+        .photo-info {
+            padding: 8px 12px;
+            height: 40px;  /* Fixed height for directory names */
+            display: flex;
+            align-items: center;
+        }
+        
+        .photo-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .photo-details {
+            font-size: 12px;
+            opacity: 0.7;
+            line-height: 1.3;
+        }
+        
+        .aspect-badge {
+            display: inline-block;
+            background: #4CAF50;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            margin-top: 4px;
+        }
+        
+        .aspect-badge.not-optimal {
+            background: #ff9800;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            opacity: 0.7;
+        }
+        
+        .message {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(76, 175, 80, 0.9);
+            border: 1px solid #4CAF50;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 2000;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            max-width: 90%;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .message.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .message.error {
+            background: rgba(244, 67, 54, 0.9);
+            border-color: #f44336;
+        }
+        
+        /* Floating Action Button */
+        .floating-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 16px 20px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .floating-controls.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .floating-controls .selected-info {
+            color: #4CAF50;
+            font-size: 14px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        
+        .floating-controls .btn {
+            margin: 0;
+            min-width: auto;
+            padding: 10px 16px;
+            font-size: 14px;
+        }
+        
+        .floating-controls .checkbox-container {
+            background: rgba(255,255,255,0.1);
+            padding: 8px 12px;
+            border-radius: 12px;
+            min-width: auto;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .upload-controls {
+                flex-direction: column;
+            }
+            
+            .checkbox-container {
+                min-width: auto;
+            }
+            
+            .photos-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 12px;
+            }
+            
+            .photo-thumbnail {
+                height: 100px;
+            }
+            
+            .floating-controls {
+                left: 10px;
+                right: 10px;
+                transform: none;
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🖼️ FrameDirect</h1>
+        <div class="status" id="tvStatus">Connecting to TV...</div>
+    </div>
+    
+    <div id="message"></div>
+    
+    <div class="container">
+        <div class="upload-section">
+            <div class="path-display" id="pathDisplay">Root</div>
+            <div class="upload-controls">
+                <button class="btn secondary" id="refreshBtn">🔄 Refresh</button>
+                <button class="btn secondary" id="currentArtBtn">🇺 Current Art Info</button>
+            </div>
+            <div id="message"></div>
+        </div>
+        
+        <div id="photosContainer">
+            <div class="loading">Loading photos...</div>
+        </div>
+        
+        <!-- Floating Upload Controls -->
+        <div class="floating-controls" id="floatingControls">
+            <div class="selected-info" id="selectedInfo">No image selected</div>
+            <button class="btn" id="floatingShowNowBtn" disabled>Show Now</button>
+            <button class="btn secondary" id="floatingAddToCollectionBtn" disabled>Add to Collection</button>
+        </div>
+    </div>
+
+    <script>
+        let selectedItem = null;
+        let currentDirectory = '';
+        let items = [];
+        
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            checkTVStatus();
+            loadDirectory();  // Load default directory (backend will handle DEFAULT_START_DIR)
+            
+            // Event listeners
+            document.getElementById('refreshBtn').addEventListener('click', () => loadDirectory(currentDirectory));
+            document.getElementById('currentArtBtn').addEventListener('click', showCurrentArt);
+            
+            // Floating controls event listeners
+            document.getElementById('floatingShowNowBtn').addEventListener('click', () => handleAction(false));
+            document.getElementById('floatingAddToCollectionBtn').addEventListener('click', () => handleAction(true));
+        });
+        
+        async function checkTVStatus() {
+            try {
+                const response = await fetch('/api/tv/status');
+                const status = await response.json();
+                
+                const statusEl = document.getElementById('tvStatus');
+                if (status.connected) {
+                    const tvName = status.tv_name || 'Samsung Frame TV';
+                    statusEl.textContent = `✅ Connected to ${tvName}`;
+                    statusEl.className = 'status connected';
+                } else {
+                    statusEl.textContent = '❌ TV Disconnected';
+                    statusEl.className = 'status disconnected';
+                }
+            } catch (error) {
+                document.getElementById('tvStatus').textContent = '❌ Connection Error';
+                document.getElementById('tvStatus').className = 'status disconnected';
+            }
+        }
+        
+        async function loadDirectory(directory = null) {
+            try {
+                // Show loading immediately
+                document.getElementById('photosContainer').innerHTML = '<div class="loading">Loading...</div>';
+                
+                let url;
+                if (directory === null) {
+                    // Initial load - don't send path parameter to use DEFAULT_START_DIR
+                    url = '/api/browse';
+                } else {
+                    // Navigation - send explicit path
+                    url = `/api/browse?path=${encodeURIComponent(directory)}`;
+                }
+                
+                console.log('Making request to:', url);
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                currentDirectory = data.current_directory;
+                items = data.items;
+                updatePathDisplay();
+                renderItems();
+            } catch (error) {
+                showMessage('Error loading directory: ' + error.message, 'error');
+            }
+        }
+        
+        function updatePathDisplay() {
+            const pathEl = document.getElementById('pathDisplay');
+            const displayPath = currentDirectory === '' ? 'Root' : `/${currentDirectory}`;
+            pathEl.textContent = displayPath;
+        }
+        
+        function renderItems() {
+            const container = document.getElementById('photosContainer');
+            
+            if (items.length === 0) {
+                container.innerHTML = '<div class="loading">No items found</div>';
+                return;
+            }
+            
+            const grid = document.createElement('div');
+            grid.className = 'photos-grid';
+            
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = item.is_directory ? 'photo-card with-name' : 'photo-card image-only';
+                card.onclick = () => selectItem(item);
+                
+                let thumbnail = '';
+                let details = '';
+                
+                if (item.is_directory) {
+                    thumbnail = '<div class="folder-icon">📁</div>';
+                    if (item.type === 'parent') {
+                        details = '';  // No details for Back button
+                    } else {
+                        details = 'Directory';
+                    }
+                } else {
+                    thumbnail = `<img class="photo-thumbnail" src="/thumbnail/${item.path}" alt="${item.name}" onerror="this.style.display='none'">`;
+                    details = '';  // Hide filename and size for images
+                }
+                
+                card.innerHTML = `
+                    ${thumbnail}
+                    ${item.is_directory ? `<div class="photo-info"><div class="photo-name">${item.name}</div></div>` : ''}
+                `;
+                
+                grid.appendChild(card);
+            });
+            
+            container.innerHTML = '';
+            container.appendChild(grid);
+        }
+        
+        function selectItem(item) {
+            // Handle Back button directly - navigate without selection
+            if (item.type === 'parent') {
+                console.log('Up button clicked, navigating to:', item.path);
+                console.log('Current directory before Up:', currentDirectory);
+                loadDirectory(item.path);
+                return;
+            }
+            
+            // Remove previous selection
+            document.querySelectorAll('.photo-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Select new item
+            event.currentTarget.classList.add('selected');
+            selectedItem = item;
+            
+            // Update buttons based on item type
+            updateFloatingControls();
+        }
+        
+        function updateFloatingControls() {
+            const floatingControls = document.getElementById('floatingControls');
+            const selectedInfo = document.getElementById('selectedInfo');
+            const floatingShowNowBtn = document.getElementById('floatingShowNowBtn');
+            const floatingAddToCollectionBtn = document.getElementById('floatingAddToCollectionBtn');
+            
+            if (selectedItem) {
+                selectedInfo.textContent = selectedItem.name;
+                
+                if (selectedItem.is_directory) {
+                    floatingShowNowBtn.textContent = 'Open';
+                    floatingAddToCollectionBtn.textContent = 'Add to Collection';
+                } else {
+                    floatingShowNowBtn.textContent = 'Show Now';
+                    floatingAddToCollectionBtn.textContent = 'Add to Collection';
+                }
+                
+                floatingShowNowBtn.disabled = false;
+                floatingAddToCollectionBtn.disabled = false;
+                floatingControls.classList.add('visible');
+            } else {
+                floatingControls.classList.remove('visible');
+            }
+        }
+        
+        async function handleAction(uploadOnly = false) {
+            if (!selectedItem) return;
+            
+            if (selectedItem.is_directory) {
+                if (uploadOnly) {
+                    // Add directory to collection - upload all images in directory
+                    await uploadDirectory(selectedItem.path);
+                } else {
+                    // Open directory
+                    await loadDirectory(selectedItem.path);
+                    selectedItem = null;
+                    updateButtons();
+                    updateFloatingControls();
+                }
+            } else {
+                // Upload single image
+                await uploadPhoto(uploadOnly);
+            }
+        }
+        
+        async function uploadDirectory(directoryPath) {
+            try {
+                // First, get image count for confirmation
+                const countResponse = await fetch(`/api/count-images/${directoryPath}`);
+                const countData = await countResponse.json();
+                
+                if (!countResponse.ok) {
+                    showMessage(`❌ Error: ${countData.error}`, 'error');
+                    return;
+                }
+                
+                // Show confirmation dialog
+                const confirmed = confirm(`Sure to add ${countData.image_count} images from "${countData.directory_name}" to collection?`);
+                if (!confirmed) {
+                    return;
+                }
+                
+                // Proceed with upload
+                const response = await fetch('/api/upload-directory', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        directory_path: directoryPath
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showMessage(`✅ ${result.directory_name}: ${result.uploaded_count}/${result.total_images} images added to collection!`);
+                } else {
+                    showMessage(`❌ Directory upload failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`❌ Directory upload error: ${error.message}`, 'error');
+            }
+        }
+        
+        async function uploadPhoto(uploadOnly = false) {
+            if (!selectedItem || selectedItem.is_directory) return;
+            
+            const actionText = uploadOnly ? 'Adding to collection...' : 'Showing now...';
+            
+            // Disable floating buttons during upload
+            const buttons = ['floatingShowNowBtn', 'floatingAddToCollectionBtn'];
+            buttons.forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = actionText;
+                }
+            });
+            
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        image_path: selectedItem.path,
+                        upload_only: uploadOnly
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    const action = uploadOnly ? 'added to collection' : 'showing now';
+                    showMessage(`✅ ${selectedItem.name} ${action}!`);
+                } else {
+                    showMessage(`❌ Upload failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`❌ Upload error: ${error.message}`, 'error');
+            } finally {
+                // Re-enable floating buttons and restore text
+                updateFloatingControls();
+            }
+        }
+        
+        async function showCurrentArt() {
+            try {
+                const response = await fetch('/api/tv/current');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const current = data.current_image || {};
+                    const imageId = current.content_id || 'None';
+                    const matteId = current.matte_id || 'None';
+                    const matteName = current.matte_name || 'Default';
+                    
+                    const info = `Current Art Information:\n\n` +
+                               `Image ID: ${imageId}\n` +
+                               `Matte ID: ${matteId}\n` +
+                               `Matte Name: ${matteName}\n` +
+                               `Art Mode: ${data.art_mode_status || 'Unknown'}`;
+                    
+                    alert(info);
+                } else {
+                    showMessage(`❌ Error: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`❌ Current art error: ${error.message}`, 'error');
+            }
+        }
+        
+        function showMessage(text, type = 'success') {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${type === 'error' ? 'error' : ''} show`;
+            
+            setTimeout(() => {
+                messageEl.classList.remove('show');
+            }, 5000);
+        }
+        
+        // Auto-refresh TV status every 30 seconds
+        setInterval(checkTVStatus, 30000);
+    </script>
+</body>
+</html>

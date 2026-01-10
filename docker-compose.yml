@@ -1,0 +1,15 @@
+version: "3.8"
+services:
+  framedirect:
+    container_name: framedirect
+    image: ghcr.io/ex-rookie/framedirect:latest
+    # build: .  # Uncomment for local development
+    network_mode: host
+    environment:
+      - TV_IP=192.168.1.109 # Set your Frame TV IP address
+      - PHOTOS_DIR=/photos
+      - DEFAULT_START_DIR= # Starting directory (empty = root)
+      - PORT=8227
+    volumes:
+      - ./photos:/photos:ro # Mount your photo directory
+    restart: unless-stopped
