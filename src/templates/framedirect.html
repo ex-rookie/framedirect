@@ -363,7 +363,9 @@
             <div class="path-display" id="pathDisplay">Root</div>
             <div class="upload-controls">
                 <button class="btn secondary" id="refreshBtn">🔄 Refresh</button>
-                <button class="btn secondary" id="currentArtBtn">🇺 Current Art Info</button>
+                <button class="btn secondary" id="currentArtBtn">🖼 Current Art Info</button>
+                <button class="btn secondary" id="phoneUploadBtn">📱 Upload from Phone</button>
+                <input type="file" id="phoneFileInput" accept="image/*" style="display:none">
             </div>
             <div id="message"></div>
         </div>
@@ -394,6 +396,8 @@
             // Event listeners
             document.getElementById('refreshBtn').addEventListener('click', () => loadDirectory(currentDirectory));
             document.getElementById('currentArtBtn').addEventListener('click', showCurrentArt);
+            document.getElementById('phoneUploadBtn').addEventListener('click', () => document.getElementById('phoneFileInput').click());
+            document.getElementById('phoneFileInput').addEventListener('change', handlePhoneUpload);
             
             // Floating controls event listeners
             document.getElementById('floatingShowNowBtn').addEventListener('click', () => handleAction(false));
@@ -679,6 +683,39 @@
             }
         }
         
+        async function handlePhoneUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const btn = document.getElementById('phoneUploadBtn');
+            btn.disabled = true;
+            btn.textContent = 'Uploading...';
+
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                const response = await fetch('/api/upload-phone', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage(`✅ ${file.name} showing now!`);
+                } else {
+                    showMessage(`❌ Upload failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`❌ Upload error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📱 Upload from Phone';
+                event.target.value = '';
+            }
+        }
+
         function showMessage(text, type = 'success') {
             const messageEl = document.getElementById('message');
             messageEl.textContent = text;

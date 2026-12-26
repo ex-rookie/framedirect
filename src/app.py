@@ -163,6 +163,34 @@ def upload_to_tv(image_path, upload_only=False):
         print(f"Upload error: {e}")
         return {'success': False, 'error': str(e)}
 
+@app.route('/api/upload-phone', methods=['POST'])
+def upload_phone():
+    """Receive image from phone, process and upload to TV ephemerally"""
+    try:
+        if 'image' not in request.files:
+            return jsonify({'success': False, 'error': 'No image provided'})
+
+        file = request.files['image']
+        if not file.filename:
+            return jsonify({'success': False, 'error': 'Empty filename'})
+
+        # Save to temp file
+        suffix = Path(file.filename).suffix.lower() or '.jpg'
+        temp_path = Path(f'/tmp/phone_upload{suffix}')
+        file.save(temp_path)
+
+        try:
+            result = upload_to_tv(str(temp_path), upload_only=False)
+        finally:
+            if temp_path.exists():
+                temp_path.unlink()
+
+        return jsonify(result)
+
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+
 @app.route('/')
 def index():
     """Main FrameDirect interface"""
