@@ -45,3 +45,6 @@ test-images/
 
 # Docker
 .dockerignore
+
+# Local tracking
+PROJECT_STATUS.md
