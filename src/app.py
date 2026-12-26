@@ -10,7 +10,7 @@ from pathlib import Path
 import io
 
 # Import the working upload logic
-from samsungtvws import SamsungTVWS
+from samsungframetv import SamsungTVWS
 from PIL import Image, ImageOps
 
 # Enable HEIC support
