@@ -53,7 +53,7 @@
         .status.mock { color: #ff9800; }
         
         .container {
-            padding: 20px;
+            padding: 20px 20px 140px 20px;
             max-width: 800px;
             margin: 0 auto;
         }
@@ -304,6 +304,21 @@
             min-width: auto;
             font-size: 14px;
         }
+
+        .btn-dismiss {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.5);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .btn-dismiss:hover {
+            color: white;
+        }
         
         @media (max-width: 768px) {
             .upload-controls {
@@ -360,6 +375,7 @@
             <div class="selected-info" id="selectedInfo">No image selected</div>
             <button class="btn" id="floatingShowNowBtn" disabled>Show Now</button>
             <button class="btn secondary" id="floatingAddToCollectionBtn" disabled>Add to Collection</button>
+            <button class="btn-dismiss" id="floatingDismissBtn">✕</button>
         </div>
     </div>
 
@@ -380,6 +396,7 @@
             // Floating controls event listeners
             document.getElementById('floatingShowNowBtn').addEventListener('click', () => handleAction(false));
             document.getElementById('floatingAddToCollectionBtn').addEventListener('click', () => handleAction(true));
+            document.getElementById('floatingDismissBtn').addEventListener('click', dismissSelection);
         });
         
         async function checkTVStatus() {
@@ -500,6 +517,12 @@
             updateFloatingControls();
         }
         
+        function dismissSelection() {
+            selectedItem = null;
+            document.querySelectorAll('.photo-card').forEach(card => card.classList.remove('selected'));
+            updateFloatingControls();
+        }
+
         function updateFloatingControls() {
             const floatingControls = document.getElementById('floatingControls');
             const selectedInfo = document.getElementById('selectedInfo');
